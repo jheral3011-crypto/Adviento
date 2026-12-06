@@ -161,6 +161,20 @@ a.btn{text-decoration:none;margin-bottom:14px}
 .reto label{display:flex;gap:12px;align-items:center;background:var(--mint);border-radius:14px;padding:12px 14px;min-height:52px;cursor:pointer}
 .reto input{width:24px;height:24px;accent-color:var(--coral);flex:none}
 .reto input:checked+span{text-decoration:line-through;opacity:.6}
+.duelo{display:grid;gap:10px;margin:4px 0 14px}
+.dst{background:var(--c);border-radius:16px;padding:12px 14px}
+.dst h3{font:600 18px/1.2 Fredoka,sans-serif;margin:0}
+.dst small{display:block;color:#6a5a7e;font-size:13px;margin:2px 0 10px}
+.dcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dj{background:#fff;border-radius:12px;padding:8px 6px 6px;text-align:center;transition:box-shadow .2s}
+.dj.lead{box-shadow:inset 0 0 0 3px var(--coral)}
+.dj b{display:block;font-size:13px;color:var(--soft)}
+.dctl{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.dctl button{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--lila);color:var(--ink);font:700 22px/1 Nunito,sans-serif;cursor:pointer}
+.dctl button.mas{background:var(--coral);color:#fff}
+.dctl button[disabled]{opacity:.35;cursor:default}
+.dctl output{font:600 30px/1 Fredoka,sans-serif;min-width:2ch}
+#duelofin .ticket{text-align:left;margin-top:18px}
 .trivia{margin:4px 0 14px}
 .qn{font:600 14px Fredoka,sans-serif;color:var(--soft);margin:0}
 .qq{font:600 20px/1.3 Fredoka,sans-serif;margin:6px 0 14px}
@@ -445,6 +459,50 @@ function iniciar(DIAS){
         };
         const prev = hecho('trivia'+n);
         if (typeof prev === 'number'){ pts = prev; fin(); } else ver();
+      }
+    },
+    duelo: {
+      html(c, n){
+        const J = c.jugadores || ['Tú','Yo'];
+        const st = hecho('duelo'+n) || {};
+        const v = (c.stats||[]).map((_,i) => (st.v && st.v[i]) || [0,0]);
+        return `<div class="duelo">${(c.stats||[]).map((s,i) => `<div class="dst" style="--c:var(${COLORES[i%6]})"><h3>${esc(s.nombre)}</h3>${s.detalle ? `<small>${esc(s.detalle)}</small>` : ''}<div class="dcols">${[0,1].map(j => `<div class="dj" data-s="${i}" data-j="${j}"><b>${esc(J[j])}</b><div class="dctl"><button class="menos" aria-label="Restar a ${esc(J[j])} en ${esc(s.nombre)}">−</button><output>${v[i][j]}</output><button class="mas" aria-label="Sumar a ${esc(J[j])} en ${esc(s.nombre)}">+</button></div></div>`).join('')}</div></div>`).join('')}</div>
+          <button class="btn" id="duelocierra">${esc(c.boton || 'Cerrar el marcador')}</button><div class="jura" id="duelofin"></div>`;
+      },
+      init(c, n, el){
+        const J = c.jugadores || ['Tú','Yo'], S = c.stats || [];
+        const st = hecho('duelo'+n) || {};
+        const v = S.map((_,i) => (st.v && st.v[i]) ? [...st.v[i]] : [0,0]);
+        let fin = !!st.fin;
+        const btn = el.querySelector('#duelocierra'), out = el.querySelector('#duelofin');
+        const guardar = () => marcar('duelo'+n, {v, fin});
+        const pinta = () => {
+          el.querySelectorAll('.dj').forEach(d => {
+            const i = +d.dataset.s, j = +d.dataset.j;
+            d.querySelector('output').textContent = v[i][j];
+            d.classList.toggle('lead', v[i][j] > v[i][1-j]);
+            d.querySelectorAll('button').forEach(b => b.disabled = fin || (b.classList.contains('menos') && v[i][j] === 0));
+          });
+          btn.textContent = fin ? (c.corregir || 'Corregir el marcador') : (c.boton || 'Cerrar el marcador');
+          btn.className = fin ? 'btn sec' : 'btn';
+          if (!fin){ out.innerHTML = ''; return; }
+          const cat = [0,0]; v.forEach(([a,b]) => { if (a > b) cat[0]++; else if (b > a) cat[1]++; });
+          const tot = [0,1].map(j => v.reduce((t,x) => t + x[j], 0));
+          const w = cat[0] !== cat[1] ? (cat[0] > cat[1] ? 0 : 1) : tot[0] !== tot[1] ? (tot[0] > tot[1] ? 0 : 1) : -1;
+          const r = (c.resultado || [])[w === -1 ? 2 : w] || {};
+          const cab = w === -1 ? 'Empate técnico' : `Gana ${J[w]}`;
+          out.innerHTML = `<span class="stamp">${esc(cab)}<small>${cat[0]}–${cat[1]} en categorías</small></span>`
+            + (r.vale ? `<div class="ticket"><div class="tk1">${esc(r.etiqueta || 'Premio del duelo')}</div><div class="tk2">${esc(r.vale)}</div>${r.detalle ? `<p class="tk3" style="margin:0">${esc(r.detalle)}</p>` : ''}</div>` : '')
+            + (r.texto ? `<p class="hand" style="margin-top:14px">${esc(r.texto)}</p>` : '');
+        };
+        el.querySelector('.duelo').addEventListener('click', e => {
+          const b = e.target.closest('.dctl button'); if (!b || fin) return;
+          const d = b.closest('.dj'), i = +d.dataset.s, j = +d.dataset.j;
+          v[i][j] = Math.max(0, v[i][j] + (b.classList.contains('mas') ? 1 : -1));
+          guardar(); pinta();
+        });
+        btn.addEventListener('click', () => { fin = !fin; guardar(); pinta(); if (fin) out.scrollIntoView({behavior:'smooth', block:'nearest'}); });
+        pinta();
       }
     },
     raspa: {
