@@ -175,6 +175,19 @@ a.btn{text-decoration:none;margin-bottom:14px}
 .dctl button[disabled]{opacity:.35;cursor:default}
 .dctl output{font:600 30px/1 Fredoka,sans-serif;min-width:2ch}
 #duelofin .ticket{text-align:left;margin-top:18px}
+.sec-t{font:600 22px/1.2 Fredoka,sans-serif;margin:26px 0 10px;padding-top:20px;border-top:2px dashed var(--lila)}
+.pedido{display:grid;gap:10px;margin:4px 0 14px}
+.pg{background:var(--c);border-radius:16px;padding:12px 14px}
+.pg h3{font:600 17px/1.2 Fredoka,sans-serif;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid transparent;background:#fff;color:var(--ink);font:600 15px Nunito,sans-serif;cursor:pointer}
+.chip.on{background:var(--coral);color:#fff}
+.chip[disabled]{cursor:default}
+.chip:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.comanda{background:#fff;border:2px dashed rgba(61,49,80,.3);border-radius:6px;padding:18px 18px 14px;margin:16px 0 6px;font:15px/1.5 'Courier New',ui-monospace,monospace;text-align:left;transform:rotate(-1deg);box-shadow:0 6px 18px rgba(120,90,160,.12);animation:sello .45s cubic-bezier(.3,1.6,.5,1)}
+.comanda .ch{text-align:center;font-weight:700;font-size:17px;border-bottom:2px dashed rgba(61,49,80,.25);padding-bottom:8px;margin-bottom:8px}
+.comanda .cl{display:flex;justify-content:space-between;gap:10px}.comanda .cl b{text-align:right}
+.comanda .ci{border-top:2px dashed rgba(61,49,80,.25);margin-top:8px;padding-top:8px;font-size:13px;color:#6a5470}
 .trivia{margin:4px 0 14px}
 .qn{font:600 14px Fredoka,sans-serif;color:var(--soft);margin:0}
 .qq{font:600 20px/1.3 Fredoka,sans-serif;margin:6px 0 14px}
@@ -505,6 +518,34 @@ function iniciar(DIAS){
         pinta();
       }
     },
+    pedido: {
+      html(c, n){
+        const st = hecho('pedido'+n) || {}, sel = st.sel || [];
+        return `<div class="pedido">${(c.grupos||[]).map((g,i) => `<div class="pg" style="--c:var(${COLORES[i%6]})"><h3>${esc(g.q)}</h3><div class="chips" role="group" aria-label="${esc(g.q)}">${(g.opciones||[]).map((o,k) => `<button class="chip${sel[i] === k ? ' on' : ''}" data-g="${i}" data-k="${k}" aria-pressed="${sel[i] === k}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div>
+          <button class="btn" id="pedbtn"></button><p class="ok" id="pedok"></p><div id="pedfin"></div>`;
+      },
+      init(c, n, el){
+        const G = c.grupos || [], st = hecho('pedido'+n) || {};
+        const sel = G.map((_,i) => (st.sel && st.sel[i] != null) ? st.sel[i] : null);
+        let fin = !!st.fin;
+        const btn = el.querySelector('#pedbtn'), ok = el.querySelector('#pedok'), out = el.querySelector('#pedfin');
+        const pinta = () => {
+          el.querySelectorAll('.chip').forEach(b => { const on = sel[+b.dataset.g] === +b.dataset.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = fin; });
+          const falta = sel.filter(x => x == null).length;
+          btn.textContent = fin ? 'Cambiar mi pedido' : (c.boton || 'Mandar pedido');
+          btn.className = fin ? 'btn sec' : 'btn';
+          btn.disabled = !fin && falta > 0;
+          ok.textContent = fin ? (c.hint || '') : falta ? `Te falta elegir ${falta === 1 ? '1 cosa' : falta + ' cosas'}` : '';
+          out.innerHTML = fin ? `<div class="comanda"><div class="ch">${esc(c.orden || 'Orden #1')} · ${esc(c.mesa || 'Mesa 1')}</div>${G.map((g,i) => `<div class="cl"><span>${esc(g.corto || g.q)}</span><b>${esc(g.opciones[sel[i]])}</b></div>`).join('')}${(c.incluye||[]).length ? `<div class="ci">${c.incluye.map(x => '· ' + esc(x)).join('<br>')}</div>` : ''}</div>` : '';
+        };
+        el.querySelector('.pedido').addEventListener('click', e => {
+          const b = e.target.closest('.chip'); if (!b || fin) return;
+          sel[+b.dataset.g] = +b.dataset.k; marcar('pedido'+n, {sel, fin}); pinta();
+        });
+        btn.addEventListener('click', () => { fin = !fin; marcar('pedido'+n, {sel, fin}); pinta(); if (fin) out.scrollIntoView({behavior:'smooth', block:'nearest'}); });
+        pinta();
+      }
+    },
     raspa: {
       html: (c, n) => `<div class="raspa" id="raspa"><div class="premio"><span class="tk1">Tu premio</span><strong>${esc(c.premio)}</strong>${c.detalle ? `<p>${esc(c.detalle)}</p>` : ''}</div><canvas aria-label="Raspa para descubrir el premio"></canvas></div><p class="ok" id="rasok">${hecho('raspa'+n) ? '' : 'Raspa con el dedo para descubrir tu premio'}</p>`,
       init(c, n, el){
@@ -562,6 +603,7 @@ function iniciar(DIAS){
     if (c.antes) html += `<p class="antes">${esc(c.antes)}</p>`;
     html += P(c.intro);
     if (T.html) html += T.html(c, n);
+    (c.secciones || []).forEach(x => { const X = TIPOS[x.tipo] || {}; html += `${x.subtitulo ? `<h3 class="sec-t">${esc(x.subtitulo)}</h3>` : ''}${P(x.intro)}${X.html ? X.html(x, n) : ''}`; });
     if (c.pie) html += `<p class="hand">${esc(c.pie)}</p>`;
     html += P(c.texto);
     if (c.juramento) html += `<div class="jura" id="jura">${juro() ? sello(c) : `<button class="btn" id="jurar">${esc(c.juramento)}</button>`}</div>`;
@@ -574,6 +616,7 @@ function iniciar(DIAS){
     document.getElementById('cerrar').focus();
     const c = DIAS[n], T = c && TIPOS[c.tipo];
     if (T && T.init) T.init(c, n, sheet);
+    if (c) (c.secciones || []).forEach(x => { const X = TIPOS[x.tipo]; if (X && X.init) X.init(x, n, sheet); });
     const j = document.getElementById('jurar');
     if (j) j.addEventListener('click', () => { store.set('adv-claudia-jura', true); document.getElementById('jura').innerHTML = sello(DIAS[n]); });
   }

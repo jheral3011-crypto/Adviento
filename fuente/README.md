@@ -7,5 +7,6 @@
 
 Flujo para editar: `node extraer.mjs CLAVE` → editar `contenido.json` → `node build.mjs CLAVE` → commit de `index.html` y push.
 
-Tipos de puerta: nota, foto, audio, cancion (youtube + url), vale, trivia (ok / todas), razones, raspa, memoria, pista, timeline, reto, duelo (jugadores, stats, resultado: [gana 1°, gana 2°, empate]).
+Tipos de puerta: nota, foto, audio, cancion (youtube + url), vale, trivia (ok / todas), razones, raspa, memoria, pista, timeline, reto, duelo (jugadores, stats, resultado: [gana 1°, gana 2°, empate]), pedido (grupos con opciones → comanda; orden, mesa, incluye).
+Varias sorpresas en una puerta: campo `secciones` = lista de {tipo, subtitulo, intro, ...} (máx. una de cada tipo por puerta).
 Campos comunes: titulo, antes, intro, pie, texto, firma, juramento.
