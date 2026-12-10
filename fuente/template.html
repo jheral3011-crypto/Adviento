@@ -532,7 +532,7 @@ function iniciar(DIAS){
         const pinta = () => {
           el.querySelectorAll('.chip').forEach(b => { const on = sel[+b.dataset.g] === +b.dataset.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = fin; });
           const falta = sel.filter(x => x == null).length;
-          btn.textContent = fin ? 'Cambiar mi pedido' : (c.boton || 'Mandar pedido');
+          btn.textContent = fin ? (c.cambiar || 'Cambiar mi pedido') : (c.boton || 'Mandar pedido');
           btn.className = fin ? 'btn sec' : 'btn';
           btn.disabled = !fin && falta > 0;
           ok.textContent = fin ? (c.hint || '') : falta ? `Te falta elegir ${falta === 1 ? '1 cosa' : falta + ' cosas'}` : '';
@@ -603,9 +603,9 @@ function iniciar(DIAS){
     if (c.antes) html += `<p class="antes">${esc(c.antes)}</p>`;
     html += P(c.intro);
     if (T.html) html += T.html(c, n);
-    (c.secciones || []).forEach(x => { const X = TIPOS[x.tipo] || {}; html += `${x.subtitulo ? `<h3 class="sec-t">${esc(x.subtitulo)}</h3>` : ''}${P(x.intro)}${X.html ? X.html(x, n) : ''}`; });
     if (c.pie) html += `<p class="hand">${esc(c.pie)}</p>`;
     html += P(c.texto);
+    (c.secciones || []).forEach(x => { const X = TIPOS[x.tipo] || {}; html += `${x.subtitulo ? `<h3 class="sec-t">${esc(x.subtitulo)}</h3>` : ''}${P(x.intro)}${X.html ? X.html(x, n) : ''}`; });
     if (c.juramento) html += `<div class="jura" id="jura">${juro() ? sello(c) : `<button class="btn" id="jurar">${esc(c.juramento)}</button>`}</div>`;
     if (c.firma) html += `<p class="firma">${esc(c.firma)}</p>`;
     return html;
