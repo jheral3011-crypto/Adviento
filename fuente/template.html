@@ -193,6 +193,11 @@ a.btn{text-decoration:none;margin-bottom:14px}
 .carta p:last-child{margin-bottom:0}
 .carta .saludo{font-weight:700}
 .carta ~ .firma{font-family:'Dancing Script',Caveat,cursive}
+.razones.lista{grid-template-columns:1fr}
+.rz2,.rz2 .rz-in{min-height:128px}
+.rz2 .rz-f{font:600 24px/1.15 Fredoka,sans-serif;align-content:center;gap:4px;text-align:center}
+.rz2 .rz-f small{font:600 14px Nunito,sans-serif;color:#6a5a7e;letter-spacing:.02em}
+.rz2 .rz-b{font:500 22px/1.25 Caveat,cursive;padding:14px 18px;text-align:center}
 .trivia{margin:4px 0 14px}
 .qn{font:600 14px Fredoka,sans-serif;color:var(--soft);margin:0}
 .qq{font:600 20px/1.3 Fredoka,sans-serif;margin:6px 0 14px}
@@ -433,7 +438,12 @@ function iniciar(DIAS){
     pista: { html: c => `<div class="pistacard"><span class="pn">Pista ${esc(c.numero)} de ${esc(c.total || 3)}</span><p class="hand big">${esc(c.pista)}</p></div>` },
     timeline: { html: c => `<ol class="tl">${(c.hitos||[]).map(h => `<li><span class="tf">${esc(h.fecha)}</span><p>${esc(h.texto)}</p>${h.src ? `<img src="${esc(h.src)}" alt="">` : ''}</li>`).join('')}</ol>` },
     razones: {
-      html: c => `<div class="razones">${(c.razones||[]).map((r,i) => `<button class="rz" style="--c:var(${COLORES[i%6]})" aria-label="Razón ${i+1}"><span class="rz-in"><span class="rz-f">${i+1}</span><span class="rz-b">${esc(r)}</span></span></button>`).join('')}</div>`,
+      html: c => {
+        const L = (c.razones||[]).some(r => r && typeof r === 'object');
+        return `<div class="razones${L ? ' lista' : ''}">${(c.razones||[]).map((r,i) => L
+          ? `<button class="rz rz2" style="--c:var(${COLORES[i%6]})" aria-label="${esc((c.prefijo || 'Ábrela cuando…') + ' ' + r.cuando)}"><span class="rz-in"><span class="rz-f"><small>${esc(c.prefijo || 'Ábrela cuando…')}</small>${esc(r.cuando)}</span><span class="rz-b">${esc(r.texto)}</span></span></button>`
+          : `<button class="rz" style="--c:var(${COLORES[i%6]})" aria-label="Razón ${i+1}"><span class="rz-in"><span class="rz-f">${i+1}</span><span class="rz-b">${esc(r)}</span></span></button>`).join('')}</div>`;
+      },
       init(c, n, el){ el.querySelectorAll('.rz').forEach(b => b.addEventListener('click', () => b.classList.toggle('on'))); }
     },
     reto: {
