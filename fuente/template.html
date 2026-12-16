@@ -81,6 +81,10 @@ form.shake{animation:shake .4s}
 .door:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 .inside{position:absolute;inset:0;border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle,#fff,#efe7fb)}
 .inside svg{width:46%;height:46%}
+.inside{grid-template-rows:auto auto;align-content:center;gap:4px;padding:8% 9% 8% 16%;text-align:center}
+.idia{font:600 clamp(20px,4vw,34px)/1 Fredoka,sans-serif;color:var(--red)}.idia small{font:700 11px Nunito,sans-serif;margin-left:2px;color:var(--soft)}
+.itit{font:700 clamp(10.5px,1.6vw,14px)/1.2 Nunito,sans-serif;color:var(--soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.door.b .itit,.door.w .itit{font-size:clamp(12px,2vw,16px)}
 .flap{position:absolute;inset:0;border-radius:16px;background:var(--c,var(--mint));transform-origin:left center;transition:transform .55s cubic-bezier(.3,.7,.2,1),box-shadow .55s;
   box-shadow:inset 0 -5px 0 rgba(61,49,80,.08),0 4px 12px rgba(120,90,160,.14);display:flex;flex-direction:column;justify-content:space-between;padding:10% 12%;text-align:left;backface-visibility:hidden}
 .num{font:600 clamp(26px,5vw,42px)/1 Fredoka,sans-serif}
@@ -222,6 +226,22 @@ a.btn{text-decoration:none;margin-bottom:14px}
 .mc-b{transform:rotateY(180deg)}
 .sheet .mc-b img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0}
 .mc.par .mc-b{box-shadow:inset 0 0 0 3px #8fd6b8}
+.pl{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:10px}
+.pl li{display:flex;align-items:center;gap:12px;background:var(--c);border-radius:16px;padding:12px 12px 12px 14px}
+.pl-n{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;font:600 15px Fredoka,sans-serif;color:var(--soft)}
+.pl-t{flex:1;min-width:0}.pl-t strong{display:block;font:600 17px/1.2 Fredoka,sans-serif}.pl-t span{color:var(--soft);font-size:14px}
+.pl-t em{display:block;font:500 19px/1.2 Caveat,cursive;font-style:normal;margin-top:3px}
+.pl-p{flex:none;width:46px;height:46px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;text-decoration:none;font-size:17px;padding-left:3px}
+.pl-p:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.diploma{position:relative;background:#fffdf6;border-radius:10px;padding:26px 20px 22px;margin:6px 0 16px;text-align:center;box-shadow:0 8px 22px rgba(120,90,160,.14);outline:2px solid var(--butter);outline-offset:-10px;border:6px double rgba(255,122,140,.45)}
+.dp-top{display:block;font:600 13px Nunito,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+.dp-otorga{margin:12px 0 4px;font-size:15px;color:var(--soft)}
+.dp-nombre{margin:0;font:700 38px/1.1 'Dancing Script',Caveat,cursive;color:var(--red)}
+.dp-motivo{margin:10px 0 14px;font-size:16px;line-height:1.45}
+.dp-nota{display:inline-flex;align-items:baseline;gap:8px;background:var(--mint);border-radius:999px;padding:6px 18px;font:600 15px Nunito,sans-serif}
+.dp-nota b{font:600 30px Fredoka,sans-serif}
+.dp-pie{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px;color:var(--soft);text-align:left}
+.dp-pie span:last-child{text-align:right;font:600 22px/1 'Dancing Script',Caveat,cursive;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.rz-in,.mc-in{transition:none}.disco svg{animation:none}}
 </style>
 </head>
@@ -394,7 +414,7 @@ function iniciar(DIAS){
     const cls = ['door', TAM[n] || '', ok ? '' : 'locked', hoy ? 'today' : '', n === 24 ? 'd24' : '', n === 18 ? 'd18' : '', vistas.includes(n) ? 'open' : ''].join(' ');
     const tag = n === 18 && !hoy ? ICON.heart + 'Nuestro mesario' : !ok ? ICON.lock + 'Pronto' : hoy ? ICON.star + 'Hoy' : vistas.includes(n) ? '' : 'Ábreme';
     return `<button class="${cls}" style="--c:var(${COLORES[i%6]})" data-n="${n}" aria-label="Día ${n}${ok ? '' : ', cerrado'}">
-      <span class="inside">${ICON.gift}</span>
+      <span class="inside">${ok && DIAS[n] ? `<span class="idia">${n}<small>dic</small></span><span class="itit">${esc(DIAS[n].titulo || '')}</span>` : ICON.gift}</span>
       <span class="flap"><span class="num">${n}</span><span class="tag">${tag}</span></span></button>`;
   }).join('');
 
@@ -591,6 +611,26 @@ function iniciar(DIAS){
         cv.addEventListener('pointermove', e => { if (!down) return; const p = pos(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; if (++cnt % 10 === 0) check(); });
         const up = () => { if (down){ down = false; check(); } };
         cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      }
+    },
+    playlist: {
+      html: c => {
+        const L = c.canciones || [];
+        return `<div class="disco">${VINILO}<div><strong>${esc(c.nombre || 'Nuestra playlist')}</strong><span>${L.length} canciones</span></div></div><ol class="pl">${L.map((t,i) => {
+          const u = t.url || 'https://www.youtube.com/results?search_query=' + encodeURIComponent((t.cancion || '') + ' ' + (t.artista || ''));
+          return `<li style="--c:var(${COLORES[i%6]})"><span class="pl-n">${i+1}</span><div class="pl-t"><strong>${esc(t.cancion || '')}</strong><span>${esc(t.artista || '')}</span>${t.nota ? `<em>${esc(t.nota)}</em>` : ''}</div><a class="pl-p" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Escuchar ${esc(t.cancion || '')}">▶</a></li>`;
+        }).join('')}</ol>`;
+      }
+    },
+    diploma: {
+      html(c, n){
+        const ok = hecho('dip'+n);
+        return `<div class="diploma"><span class="dp-top">${esc(c.encabezado || 'Diploma de honor')}</span><p class="dp-otorga">${esc(c.otorga || '')}</p><p class="dp-nombre">${esc(c.nombre || '')}</p><p class="dp-motivo">${esc(c.motivo || '')}</p>${c.nota ? `<span class="dp-nota">Nota <b>${esc(c.nota)}</b></span>` : ''}<div class="dp-pie"><span>${esc(c.fecha || '')}</span><span>${esc(c.firmante || '')}</span></div></div><div class="jura" id="dipfin">${ok ? TIPOS.diploma.sello(c) : `<button class="btn" id="dipbtn">${esc(c.boton || 'Recibir mi diploma')}</button>`}</div>`;
+      },
+      sello: c => `<span class="stamp">${esc(c.sello || 'Máximos honores')}<small>${esc(c.sello2 || '')}</small></span>${c.cierre ? `<p class="hand" style="margin-top:14px">${esc(c.cierre)}</p>` : ''}`,
+      init(c, n, el){
+        const b = el.querySelector('#dipbtn'); if (!b) return;
+        b.addEventListener('click', () => { marcar('dip'+n, true); el.querySelector('#dipfin').innerHTML = TIPOS.diploma.sello(c); });
       }
     },
     memoria: {
