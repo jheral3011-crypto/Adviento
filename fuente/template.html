@@ -242,6 +242,19 @@ a.btn{text-decoration:none;margin-bottom:14px}
 .dp-nota b{font:600 30px Fredoka,sans-serif}
 .dp-pie{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px;color:var(--soft);text-align:left}
 .dp-pie span:last-child{text-align:right;font:600 22px/1 'Dancing Script',Caveat,cursive;color:var(--ink)}
+.puz{display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:4px;aspect-ratio:3/4;margin:4px 0 8px;transition:gap .5s}
+.pz{border:0;padding:0;border-radius:8px;cursor:pointer;background-size:300% 400%;transition:transform .2s,border-radius .5s}
+.pz.sel{transform:scale(.92);box-shadow:0 0 0 4px var(--coral)}
+.pz.ok{cursor:default}
+.pz:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.sheet .puz.fin{display:block}.sheet .puz.fin img{width:100%;height:100%;margin:0;animation:up .5s}
+.lamp{display:block;width:100%;border:0;padding:0;border-radius:20px;overflow:hidden;cursor:pointer;background:#2f2542;margin:4px 0 10px}
+.lamp:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.lamp svg{display:block;width:100%;height:auto}
+.lamp .halo,.lamp .luz{opacity:0;transition:opacity .9s}
+.lamp.on .halo,.lamp.on .luz{opacity:1}
+.lamp .col{transition:stop-color .6s,fill .6s}
+@media(prefers-reduced-motion:reduce){.lamp .halo,.lamp .luz,.puz,.pz{transition:none}}
 @media(prefers-reduced-motion:reduce){.rz-in,.mc-in{transition:none}.disco svg{animation:none}}
 </style>
 </head>
@@ -631,6 +644,57 @@ function iniciar(DIAS){
       init(c, n, el){
         const b = el.querySelector('#dipbtn'); if (!b) return;
         b.addEventListener('click', () => { marcar('dip'+n, true); el.querySelector('#dipfin').innerHTML = TIPOS.diploma.sello(c); });
+      }
+    },
+    puzzle: {
+      html: (c, n) => `<div class="puz" id="puz" role="group" aria-label="${esc(c.alt || 'Rompecabezas')}"></div><p class="ok" id="puzok"></p><div id="puzfin"></div>`,
+      init(c, n, el){
+        const N = 12, box = el.querySelector('#puz'), ok = el.querySelector('#puzok'), out = el.querySelector('#puzfin');
+        let orden = [...Array(N).keys()], sel = null;
+        const listo = () => orden.every((v,i) => v === i);
+        const cierre = () => { box.classList.add('fin'); box.innerHTML = `<img src="${esc(c.src)}" alt="Nuestra foto en Vichaycocha">`; ok.textContent = ''; out.innerHTML = P(c.despues) + (c.final ? `<p class="hand">${esc(c.final)}</p>` : ''); };
+        if (!hecho('puz'+n)) do { for (let i = N-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [orden[i],orden[j]] = [orden[j],orden[i]]; } } while (orden.filter((v,i) => v === i).length > 1);
+        box.innerHTML = orden.map((_,i) => `<button class="pz" data-i="${i}"></button>`).join('');
+        const bs = [...box.children];
+        const pinta = () => {
+          bs.forEach((b,i) => { const v = orden[i], bien = v === i;
+            b.style.backgroundPosition = `${(v%3)*50}% ${Math.floor(v/3)*100/3}%`;
+            b.classList.toggle('ok', bien); b.classList.toggle('sel', sel === i);
+            b.setAttribute('aria-label', `Lugar ${i+1}, pieza ${v+1}${bien ? ', en su sitio' : ''}`); });
+          const k = orden.filter((v,i) => v === i).length;
+          ok.textContent = `Toca dos piezas para cambiarlas de lugar. ${k} de ${N} en su sitio.`;
+        };
+        bs.forEach(b => b.style.backgroundImage = `url("${c.src}")`);
+        pinta(); if (listo()) { cierre(); return; }
+        box.addEventListener('click', e => {
+          const b = e.target.closest('.pz'); if (!b || listo()) return;
+          const i = +b.dataset.i; if (orden[i] === i) return;
+          if (sel === null) sel = i; else if (sel === i) sel = null;
+          else { [orden[sel],orden[i]] = [orden[i],orden[sel]]; sel = null; }
+          pinta();
+          if (listo()){ marcar('puz'+n); cierre(); out.scrollIntoView({behavior:'smooth', block:'nearest'}); }
+        });
+      }
+    },
+    lampara: {
+      html: c => `<button class="lamp" id="lamp" aria-pressed="false" aria-label="Tocar la lámpara"><svg viewBox="0 0 320 300" aria-hidden="true">
+          <defs><radialGradient id="lh"><stop class="col" offset="0" stop-color="#ffd9a0" stop-opacity=".85"/><stop class="col" offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient></defs>
+          <g fill="#6d5c8c"><circle cx="42" cy="46" r="2"/><circle cx="92" cy="28" r="1.5"/><circle cx="262" cy="38" r="2"/><circle cx="292" cy="92" r="1.5"/><circle cx="28" cy="120" r="1.5"/></g>
+          <circle class="halo" cx="160" cy="128" r="150" fill="url(#lh)"/>
+          <rect y="246" width="320" height="54" fill="#46385f"/>
+          <path d="M146 150h28l8 86h-44z" fill="#e1d5fb"/><rect x="112" y="232" width="96" height="16" rx="8" fill="#cbbde8"/>
+          <path d="M82 152a78 78 0 0 1 156 0q0 10-10 10H92q-10 0-10-10z" fill="#8d7dab"/>
+          <path class="luz col" d="M82 152a78 78 0 0 1 156 0q0 10-10 10H92q-10 0-10-10z" fill="#ffd9a0"/>
+          <path d="M160 142s-21-12-26-25c-4-10 3-19 12-19 7 0 11 4 14 9 3-5 7-9 14-9 9 0 16 9 12 19-5 13-26 25-26 25z" fill="#fff" opacity=".85"/></svg></button>
+          <p class="ok" id="lampok">Tócala</p><div id="lampfin" hidden>${P(c.mensaje)}${c.vale ? `<div class="ticket"><div class="tk1">Vale por el regalo de verdad</div><div class="tk2">${esc(c.vale)}</div><p class="tk3">${esc(c.detalle || '')}</p><div class="perf">${(c.letra||[]).map(l => `<span>${esc(l)}</span>`).join('')}</div></div>` : ''}</div>`,
+      init(c, n, el){
+        const b = el.querySelector('#lamp'), T = ['#ffd9a0','#ffb3c8','#c9b6f2','#a5dcff','#a8ecca']; let k = -1;
+        const prende = () => { k = (k+1) % T.length;
+          b.querySelectorAll('stop.col').forEach(x => x.style.stopColor = T[k]); b.querySelector('path.col').style.fill = T[k];
+          b.classList.add('on'); b.setAttribute('aria-pressed','true');
+          el.querySelector('#lampok').textContent = 'Tócala otra vez para cambiarle el color'; el.querySelector('#lampfin').hidden = false; };
+        b.addEventListener('click', () => { prende(); marcar('lamp'+n); });
+        if (hecho('lamp'+n)) prende();
       }
     },
     memoria: {
